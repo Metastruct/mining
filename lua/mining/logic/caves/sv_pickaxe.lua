@@ -8,6 +8,7 @@ local achievementMaxStatId = "mining_maxstat"
 
 function Ores.RefreshPlayerData(pl)
 	Ores.GetSavedPlayerDataAsync(pl,function(data)
+		if not IsValid(pl) then return end
 		pl:SetNWInt(Ores._nwPoints,data._points)
 		pl:SetNWFloat(Ores._nwMult,data._mult)
 
