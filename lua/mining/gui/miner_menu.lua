@@ -102,8 +102,13 @@ local Paint = PANEL.PaintFunctions
 PANEL.shown = false
 PANEL.transitionSpeed = 0.33
 
+local function InVR()
+	return vrmod and vrmod.IsPlayerInVR and vrmod.IsPlayerInVR(LocalPlayer()) or false
+end
+
 function PANEL:Init()
-	self:SetSize(768, ScrH() / 1.7)
+	self.vr = InVR()
+	self:SetSize(768, math.min(ScrH() / 1.7, vgui.GetWorldPanel():GetTall())) -- which is smaller than the screen in VR
 	self:SetPos(ScrW() * 0.5 - self:GetWide() * 0.5, ScrH() * 0.5 - self:GetTall() * 0.5)
 	self:SetDraggable(false)
 	self:SetSizable(false)
@@ -470,6 +475,13 @@ function PANEL:MakeMove()
 	self:SetVisible(true)
 
 	if not self.shown then
+		-- VR only shows popups. Without the keyboard, like outside of VR
+		if self.vr then
+			self:MakePopup()
+			self:SetKeyboardInputEnabled(false)
+			self:Center()
+		end
+
 		self:AlphaTo(255, self.transitionSpeed, 0, function()
 			gui.EnableScreenClicker(true)
 		end)
@@ -500,6 +512,14 @@ function PANEL:SetupShop(npc, id)
 end
 
 function PANEL:Think()
+	-- the size and place are different in VR, it is made again the next time
+	if self.shown and self.vr ~= InVR() then
+		gui.EnableScreenClicker(false)
+		self:Remove()
+
+		return
+	end
+
 	if self.shown then
 		local pl = LocalPlayer()
 
@@ -587,6 +607,11 @@ PANEL = nil
 net.Receive("ms.Ores_StartMinerMenu", function()
 	local npc = net.ReadEntity()
 	local id = net.ReadInt(16)
+
+	if IsValid(g_MinerMenu) and g_MinerMenu.vr ~= InVR() then
+		g_MinerMenu:Remove()
+		g_MinerMenu = nil
+	end
 
 	if not IsValid(g_MinerMenu) then
 		g_MinerMenu = vgui.Create(tag)
